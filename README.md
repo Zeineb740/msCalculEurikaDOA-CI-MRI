@@ -181,9 +181,9 @@ les conteneurs seront réellement lancés.
 
 
 
-# PIPLINE CI
+# PIPLINE CI/CD
 
-# GitHub Actions permet d'automatiser les étapes precedantes : Build, Test, Release, Déploiement
+# GitHub Actions permet d'automatiser les étapes précédentes : Build, Test, Release, Déploiement
 ## Remarque
 À partir du pipeline DevOps
 
@@ -202,6 +202,68 @@ mvn test
 → docker push
 → docker compose up
 
+# Deploy : docker-compose.yml à créer sur votre machine
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: mysql
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: calculdb1
+
+  eureka-server:
+    image: zayanifss/eureka-service:latest
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+
+  calculatrice-service:
+    image: zayanifss/calculatrice-service:latest
+    container_name: calculatrice-service
+    ports:
+      - "8084:8084"
+    depends_on:
+      - mysql
+      - eureka-server
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/calculdb1?createDatabaseIfNotExist=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+
+  calculstatistique-service:
+    image: zayanifss/calculstatistique-service:latest
+    container_name: calculstatistique-service
+    ports:
+      - "8083:8083"
+    depends_on:
+      - eureka-server
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+
+  gateway-service:
+    image: zayanifss/gateway-service:latest
+    container_name: gateway-service
+    ports:
+      - "8181:8181"
+    depends_on:
+      - eureka-server
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+
+docker compose up -d
+
+OU BIEN 
+
+a tester 
+Eureka : http://localhost:8761
+http://localhost:8084/api/calcul/somme?a=125&b=100)
+http://localhost:8083/api/stats/moyenne?a=15&b=16
+
+
 # OPERATE
 Une fois l'application déployée, il faut l'exploiter :
 démarrage
@@ -215,3 +277,201 @@ consultation des logs
     docker compose restart
 
 # MONITOR
+Actuator fournit les métriques et informations de santé nécessaires au monitoring et à l'exploitation DevOps.
+
+
+===========================================
+/actuator/info
+
+Permet de savoir :
+
+quelle version est déployée ;
+quel service est exécuté ;
+quelle équipe en est responsable.
+
+
+================================
+/actuator/health
+
+/actuator/metrics
+
+métriques techniques
+
+
+http://localhost:8083/actuator/prometheus
+
+
+et stocke les métriques dans une base de séries temporelles.
+
+Pour cela, on ajoute généralement :
+
+dans les 2 pom.xml
+<dependency>
+<groupId>io.micrometer</groupId>
+<artifactId>micrometer-registry-prometheus</artifactId>
+</dependency>
+
+
+http://localhost:8083/actuator/prometheus
+
+Prometheus joue le rôle d'observateur :
+
+Rôle de Grafana
+
+Grafana se connecte à Prometheus et affiche :
+
+Configurer prometheus.yml
+
+Vous devez ajouter vos microservices dans la section scrape_configs.
+
+
+scrape_configs:
+
+  - job_name: "prometheus"
+    static_configs:
+      - targets: ["localhost:9091"]
+
+  - job_name: "statistique-service"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["localhost:8083"]
+
+  - job_name: "calculatrice-service"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["localhost:8084"]
+
+
+C:\Users\Corinne_Amel_Zayani\outils\prometheus-3.16.0.windows-amd64>.\prometheus.exe --web.listen-address=:9091
+
+http://localhost:9091/query
+http://localhost:9091/targets
+
+
+http://localhost:9092/graph
+
+
+Dans la zone Expression, tapez :up
+
+
+oU
+
+prometheus.exe --config.file=prometheus.yml
+==========================================
+
+
+Installation de Grafana
+
+https://grafana.com/grafana/download?platform=windows
+
+Téléchargez Grafana Windows.
+Décompressez-le ou installez-le.
+Lancez : grafana-server.exe
+
+
+
+J ai pas installer Grafana je vais utilise docker
+======================
+
+Par défaut Grafana écoute sur : http://localhost:3000
+
+Connexion :
+
+user : admin
+password : admin
+
+passwordNew :adminNew
+
+
+
+========================
+
+
+Vous n'installez ni Prometheus ni Grafana sur Windows.
+
+Shell
+docker run -d --name prometheus -p 9091:9090 prom/prometheus
+Shell
+docker run -d --name grafana -p 3000:3000 grafana/grafana
+
+http://localhost:3000
+http://localhost:3000
+
+
+=================
+
+Étape 4 : Ajouter Prometheus dans Grafana
+
+Dans votre écran Grafana :
+
+Connections
+Add new connection
+Rechercher Prometheus
+Add new data source
+
+
+ 
+
+si Grafana est installé directement sur Windows.
+
+
+http://localhost:9091
+
+
+
+si Grafana est dans Docker.
+
+http://host.docker.internal:9091
+
+
+
+==============
+
+Étape 5 : Créer un Dashboard
+Dashboards → Create Dashboard
+
+Cliquez sur le grand cadre à droite contenant un + bleu :
+
+Panel
+Drag or click to add a panel
+Add Visualization
+Choisir Prometheus
+
+Cliquez sur Code (en bas à droite de la zone de requête).
+Une zone de texte va apparaître.
+Saisissez : up
+
+==================
+
+
+Remplacez :
+New panel
+
+par :
+Disponibilité des microservices
+
+Puis cliquez sur Save.
+
+==================================
+Cliquez sur :
+
+Back
+
+puis :
+add panel
+
+Add visualization
+
+requête / jvm_memory_used_bytes
+
+Titre : Mémoire JVM utilisée
+
+
+=========================
+
+Ajoutez un troisième panneau : Threads actifs
+PromQL
+jvm_threads_live_threads
+
+Titre : Threads JVM
+
