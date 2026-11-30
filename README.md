@@ -204,55 +204,54 @@ mvn test
 
 # Deploy : docker-compose.yml à créer sur votre machine
     services:
+        mysql:
+            image: mysql:8.0
+            container_name: mysql
+        ports:
+          - "3306:3306"
+        environment:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_DATABASE: calculdb1
 
-  mysql:
-    image: mysql:8.0
-    container_name: mysql
-    ports:
-      - "3306:3306"
-    environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: calculdb1
+      eureka-server:
+        image: zayanifss/eureka-service:latest
+        container_name: eureka-server
+        ports:
+          - "8761:8761"
 
-  eureka-server:
-    image: zayanifss/eureka-service:latest
-    container_name: eureka-server
-    ports:
-      - "8761:8761"
+      calculatrice-service:
+        image: zayanifss/calculatrice-service:latest
+        container_name: calculatrice-service
+        ports:
+          - "8084:8084"
+        depends_on:
+          - mysql
+          - eureka-server
+        environment:
+          EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+          SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/calculdb1?createDatabaseIfNotExist=true
+          SPRING_DATASOURCE_USERNAME: root
+          SPRING_DATASOURCE_PASSWORD: root
 
-  calculatrice-service:
-    image: zayanifss/calculatrice-service:latest
-    container_name: calculatrice-service
-    ports:
-      - "8084:8084"
-    depends_on:
-      - mysql
-      - eureka-server
-    environment:
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
-      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/calculdb1?createDatabaseIfNotExist=true
-      SPRING_DATASOURCE_USERNAME: root
-      SPRING_DATASOURCE_PASSWORD: root
+      calculstatistique-service:
+        image: zayanifss/calculstatistique-service:latest
+        container_name: calculstatistique-service
+        ports:
+          - "8083:8083"
+        depends_on:
+          - eureka-server
+        environment:
+          EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
 
-  calculstatistique-service:
-    image: zayanifss/calculstatistique-service:latest
-    container_name: calculstatistique-service
-    ports:
-      - "8083:8083"
-    depends_on:
-      - eureka-server
-    environment:
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
-
-  gateway-service:
-    image: zayanifss/gateway-service:latest
-    container_name: gateway-service
-    ports:
-      - "8181:8181"
-    depends_on:
-      - eureka-server
-    environment:
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      gateway-service:
+        image: zayanifss/gateway-service:latest
+        container_name: gateway-service
+        ports:
+          - "8181:8181"
+        depends_on:
+          - eureka-server
+        environment:
+          EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
 
 docker compose up -d
 
