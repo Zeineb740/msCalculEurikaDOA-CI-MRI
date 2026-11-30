@@ -203,7 +203,7 @@ mvn test
 → docker compose up
 
 # Deploy : docker-compose.yml à créer sur votre machine
-services:
+    services:
 
   mysql:
     image: mysql:8.0
