@@ -1,6 +1,6 @@
-﻿# Architecture microservices Spring Boot / Spring Cloud : conteneurisation avec Docker
+# Architecture microservices Spring Boot / Spring Cloud : conteneurisation avec Docker
 
-(Docker Hub : **zeineb561**)
+Réalisé par **Zeineb740** (Docker Hub : **zeineb561**)
 
 ## Objectif
 Exécuter une architecture microservices Spring Boot / Spring Cloud, puis la conteneuriser et la déployer avec Docker et Docker Compose, en préparation d'un pipeline DevOps (Build → Test → Release → Deploy).
@@ -30,12 +30,14 @@ Chaque microservice possède un Dockerfile **multi-stage** :
 - ajout de `EXPOSE` avec le port de chaque service.
 
 ### 3. Lancement manuel des conteneurs (mode bridge)
+```
 docker network create micro-net
 docker run -d --network micro-net --name eureka-server -p 8761:8761 eureka-service
 docker run -d --network micro-net --name mysql -p 3306:3306 -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=calculdb1 mysql:8.0
 docker run -d --network micro-net --name calculatrice-service -p 8084:8084 -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/ -e SPRING_DATASOURCE_URL=jdbc:mysql://mysql:3306/calculdb1?createDatabaseIfNotExist=true -e SPRING_DATASOURCE_USERNAME=root -e SPRING_DATASOURCE_PASSWORD=root calculatrice-service
 docker run -d --network micro-net --name calculstatistique-service -p 8083:8083 -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/ calculstatistique-service
 docker run -d --network micro-net --name gateway-service -p 8181:8181 -e EUREKA_CLIENT_SERVICEURL_DEFAULTZONE=http://eureka-server:8761/eureka/ gateway-service
+```
 
 ### 4. Déploiement avec Docker Compose
 Améliorations apportées au `docker-compose.yml` :
@@ -46,18 +48,24 @@ Améliorations apportées au `docker-compose.yml` :
 - activation de l'endpoint Actuator `/actuator/gateway/routes` sur la Gateway.
 
 ### 5. Publication des images sur Docker Hub
+```
 docker login -u zeineb561
 docker compose push eureka-server calculatrice-service calculstatistique-service gateway-service
+```
 Images disponibles : https://hub.docker.com/u/zeineb561
 
 ## Lancer le projet
 
 Option 1 : construire les images à partir du code
+```
 docker compose up -d --build
+```
 
 Option 2 : utiliser les images publiées sur Docker Hub
+```
 docker compose pull
 docker compose up -d
+```
 
 ## Tests
 
@@ -73,15 +81,13 @@ docker compose up -d
 Dans Eureka, les instances apparaissent avec l'identifiant de leur conteneur (ex. `35db191ca2ac:Calculatrice-Service:8084`), ce qui prouve qu'elles tournent dans Docker.
 
 ## Exploitation
+```
 docker compose ps
-
 docker compose logs gateway-service
-
 docker compose restart
-
 docker compose stop
-
 docker compose down
+```
 
 ## Prochaine étape
 Automatisation avec GitHub Actions : `mvn test → docker build → docker push → docker compose up`.
