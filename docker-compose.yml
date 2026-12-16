@@ -8,12 +8,17 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: calculdb1
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
     networks:
       - micro-net
 
   eureka-server:
     build: ./Eureka-Service
-    image: eureka-service
+    image: zeineb561/eureka-service:1.0
     container_name: eureka-server
     ports:
       - "8761:8761"
@@ -22,13 +27,16 @@ services:
 
   calculatrice-service:
     build: ./Caculatrice-Service
-    image: calculatrice-service
+    image: zeineb561/calculatrice-service:1.0
     container_name: calculatrice-service
     ports:
       - "8084:8084"
     depends_on:
-      - mysql
-      - eureka-server
+      mysql:
+        condition: service_healthy
+      eureka-server:
+        condition: service_started
+    restart: on-failure
     environment:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/calculdb1?createDatabaseIfNotExist=true
@@ -39,12 +47,13 @@ services:
 
   calculstatistique-service:
     build: ./CalculStatistique-Service
-    image: calculstatistique-service
+    image: zeineb561/calculstatistique-service:1.0
     container_name: calculstatistique-service
     ports:
       - "8083:8083"
     depends_on:
       - eureka-server
+    restart: on-failure
     environment:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
     networks:
@@ -52,24 +61,20 @@ services:
 
   gateway-service:
     build: ./Gateway-Service
-    image: gateway-service
+    image: zeineb561/gateway-service:1.0
     container_name: gateway-service
     ports:
       - "8181:8181"
     depends_on:
       - eureka-server
+    restart: on-failure
     environment:
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,gateway
+      MANAGEMENT_ENDPOINT_GATEWAY_ACCESS: unrestricted
     networks:
       - micro-net
 
 networks:
   micro-net:
     driver: bridge
-
-
-
-
-
-
-
