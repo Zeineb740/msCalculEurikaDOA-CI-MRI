@@ -1,6 +1,6 @@
 ﻿# Architecture microservices Spring Boot / Spring Cloud : conteneurisation avec Docker
 
-Réalisé par **Zeineb740** (Docker Hub : **zeineb561**)
+(Docker Hub : **zeineb561**)
 
 ## Objectif
 Exécuter une architecture microservices Spring Boot / Spring Cloud, puis la conteneuriser et la déployer avec Docker et Docker Compose, en préparation d'un pipeline DevOps (Build → Test → Release → Deploy).
@@ -74,9 +74,13 @@ Dans Eureka, les instances apparaissent avec l'identifiant de leur conteneur (ex
 
 ## Exploitation
 docker compose ps
+
 docker compose logs gateway-service
+
 docker compose restart
+
 docker compose stop
+
 docker compose down
 
 ## Prochaine étape
