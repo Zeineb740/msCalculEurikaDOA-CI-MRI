@@ -89,5 +89,13 @@ docker compose stop
 docker compose down
 ```
 
-## Prochaine étape
-Automatisation avec GitHub Actions : `mvn test → docker build → docker push → docker compose up`.
+## Conclusion
+
+Ce travail a permis de passer d'une architecture microservices exécutée en local à une architecture entièrement conteneurisée et déployable avec une seule commande.
+
+- Les quatre microservices (Eureka, Calculatrice, Statistique, Gateway) et la base MySQL fonctionnent dans des conteneurs Docker qui communiquent sur un réseau commun (`micro-net`).
+- La communication entre les services a été vérifiée, directement et via la Gateway, et l'enregistrement dans Eureka montre les identifiants des conteneurs.
+- Le `docker-compose.yml` rend le déploiement fiable : MySQL est vérifié par un `healthcheck` avant le démarrage de la Calculatrice, et les services redémarrent automatiquement en cas d'échec.
+- Les images, nommées et versionnées (`zeineb561/<service>:1.0`), sont publiées sur Docker Hub : le projet peut être relancé sur n'importe quelle machine disposant de Docker, sans installer Java, Maven ni MySQL.
+
+Les étapes Build, Test, Release et Deploy, réalisées ici manuellement, constituent la base d'un pipeline CI/CD qui pourra être automatisé avec GitHub Actions (`mvn test → docker build → docker push → docker compose up`).
